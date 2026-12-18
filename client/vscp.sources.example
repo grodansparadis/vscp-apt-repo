@@ -1,0 +1,8 @@
+# /etc/apt/sources.list.d/vscp.sources
+# Replace the URL with where the repository is served, and Suites with
+# your release: bookworm, trixie, bullseye, jammy or noble.
+Types: deb
+URIs: http://REPO-HOST:8080/
+Suites: bookworm
+Components: main
+Signed-By: /usr/share/keyrings/vscp-archive-keyring.gpg

@@ -1,0 +1,4 @@
+# Manual distribution assignments, first match wins.
+#   <glob relative to incoming/>  <dist>[,<dist>...] | skip
+# Example:
+#   vscpworks/v13.2.0/*   skip

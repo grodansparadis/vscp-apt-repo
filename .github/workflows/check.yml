@@ -1,0 +1,51 @@
+# Lint the scripts and build a small test repository with aptly.
+name: Check
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tools
+        run: sudo apt-get update && sudo apt-get install -y aptly shellcheck
+
+      - name: Lint
+        run: |
+          shellcheck -x scripts/*.sh
+          python3 -m py_compile scripts/classify.py
+
+      - name: Build a test repository
+        run: |
+          set -e
+          mk() {  # mk <repo> <tag> <file> <package> <arch> [depends]
+            d=$(mktemp -d); mkdir -p "$d/DEBIAN"
+            printf 'Package: %s\nVersion: 1.0\nArchitecture: %s\nMaintainer: ci <ci@example.com>\nDescription: test\n' "$4" "$5" > "$d/DEBIAN/control"
+            [ -n "${6:-}" ] && echo "Depends: $6" >> "$d/DEBIAN/control"
+            mkdir -p "incoming/$1/$2"; dpkg-deb -b "$d" "incoming/$1/$2/$3" >/dev/null
+          }
+          mk pkga v1 pkga_1.0_amd64_bookworm.deb pkga amd64
+          mk pkga v1 pkga_1.0_amd64_ubuntu24.deb pkga amd64
+          mk pkgb v1 pkgb_1.0_amd64.deb pkgb amd64 "libc6 (>= 2.38)"
+          mk pkgc v1 pkgc_1.0_amd64.deb pkgc amd64 "libssl1.1"
+          ./scripts/build-repo.sh
+          grep -q pkga_1.0_amd64_bookworm lists/bookworm.list
+          grep -q pkga_1.0_amd64_ubuntu24 lists/noble.list
+          test -z "$(grep pkgb_1.0 lists/bookworm.list || true)"
+          grep -q pkgb_1.0 lists/trixie.list
+          grep -q pkgc_1.0 lists/bullseye.list
+          test -z "$(grep pkgc_1.0 lists/trixie.list || true)"
+          source scripts/common.sh
+          for d in bookworm noble; do
+            "${A[@]}" publish snapshot -skip-signing -distribution=$d "vscp-$d-$(cat aptly/LAST_SNAPSHOT)" ci
+          done
+          test -f aptly/public/ci/dists/noble/main/binary-amd64/Packages
