@@ -62,10 +62,10 @@ or point any web server (nginx, Apache) at `aptly/public/`.
 ## Use on a client
 
 ```bash
-curl -fsSL http://REPO-HOST:8080/vscp-archive-keyring.gpg \
+curl -fsSL http://apt.vscp.org/vscp-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/vscp-archive-keyring.gpg >/dev/null
-curl -fsSL http://REPO-HOST:8080/vscp.sources.example \
-  | sed "s/REPO-HOST/<host>/; s/bookworm/$(. /etc/os-release; echo $VERSION_CODENAME)/" \
+curl -fsSL http://apt.vscp.org/vscp.sources.example \
+  | sed "s/bookworm/$(. /etc/os-release; echo $VERSION_CODENAME)/" \
   | sudo tee /etc/apt/sources.list.d/vscp.sources
 sudo apt update
 sudo apt install vscp-tcpip-daemon vscpl2drv-mqtt

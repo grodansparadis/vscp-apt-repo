@@ -1,17 +1,15 @@
 # Using the repository on a client
 
-Replace `REPO-HOST` with where the repository is served.
-
 ## Add the key and the source
 
 ```bash
-curl -fsSL http://REPO-HOST/vscp-archive-keyring.gpg \
+curl -fsSL http://apt.vscp.org/vscp-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/vscp-archive-keyring.gpg >/dev/null
 
 . /etc/os-release
 sudo tee /etc/apt/sources.list.d/vscp.sources <<EOT
 Types: deb
-URIs: http://REPO-HOST/
+URIs: http://apt.vscp.org/
 Suites: $VERSION_CODENAME
 Components: main
 Signed-By: /usr/share/keyrings/vscp-archive-keyring.gpg
@@ -36,7 +34,7 @@ updated.
 ## Older one-line format
 
 ```
-deb [signed-by=/usr/share/keyrings/vscp-archive-keyring.gpg] http://REPO-HOST/ bookworm main
+deb [signed-by=/usr/share/keyrings/vscp-archive-keyring.gpg] http://apt.vscp.org/ bookworm main
 ```
 
 in `/etc/apt/sources.list.d/vscp.list`.
