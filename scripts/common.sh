@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034
 # Sourced by the other scripts: repository root and aptly command.
 # aptly.conf is written on first use, with rootDir = <this folder>/aptly.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

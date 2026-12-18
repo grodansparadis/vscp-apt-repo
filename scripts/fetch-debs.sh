@@ -3,6 +3,7 @@
 # grodansparadis repository into incoming/<repo>/<tag>/.
 # Files already present with the right size are skipped.
 set -euo pipefail
+# shellcheck source=scripts/common.sh
 source "$(dirname "$0")/common.sh"
 OWNER="${OWNER:-grodansparadis}"
 INCOMING="$ROOT/incoming"

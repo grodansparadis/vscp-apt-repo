@@ -2,6 +2,7 @@
 # (Re)create one aptly local repo per distribution from lists/<dist>.list
 # and take a dated snapshot of each. Does not sign or publish.
 set -euo pipefail
+# shellcheck source=scripts/common.sh
 source "$(dirname "$0")/common.sh"
 STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
 python3 "$ROOT/scripts/classify.py"
