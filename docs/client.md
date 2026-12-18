@@ -3,13 +3,13 @@
 ## Add the key and the source
 
 ```bash
-curl -fsSL http://apt.vscp.org/vscp-archive-keyring.gpg \
+curl -fsSL https://apt.vscp.org/vscp-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/vscp-archive-keyring.gpg >/dev/null
 
 . /etc/os-release
 sudo tee /etc/apt/sources.list.d/vscp.sources <<EOT
 Types: deb
-URIs: http://apt.vscp.org/
+URIs: https://apt.vscp.org/
 Suites: $VERSION_CODENAME
 Components: main
 Signed-By: /usr/share/keyrings/vscp-archive-keyring.gpg
@@ -34,7 +34,7 @@ updated.
 ## Older one-line format
 
 ```
-deb [signed-by=/usr/share/keyrings/vscp-archive-keyring.gpg] http://apt.vscp.org/ bookworm main
+deb [signed-by=/usr/share/keyrings/vscp-archive-keyring.gpg] https://apt.vscp.org/ bookworm main
 ```
 
 in `/etc/apt/sources.list.d/vscp.list`.

@@ -62,9 +62,9 @@ or point any web server (nginx, Apache) at `aptly/public/`.
 ## Use on a client
 
 ```bash
-curl -fsSL http://apt.vscp.org/vscp-archive-keyring.gpg \
+curl -fsSL https://apt.vscp.org/vscp-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/vscp-archive-keyring.gpg >/dev/null
-curl -fsSL http://apt.vscp.org/vscp.sources.example \
+curl -fsSL https://apt.vscp.org/vscp.sources.example \
   | sed "s/bookworm/$(. /etc/os-release; echo $VERSION_CODENAME)/" \
   | sudo tee /etc/apt/sources.list.d/vscp.sources
 sudo apt update

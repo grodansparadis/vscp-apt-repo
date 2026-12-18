@@ -1,7 +1,7 @@
 # /etc/apt/sources.list.d/vscp.sources
 # Set Suites to your release: bookworm, trixie, bullseye, jammy or noble.
 Types: deb
-URIs: http://apt.vscp.org/
+URIs: https://apt.vscp.org/
 Suites: bookworm
 Components: main
 Signed-By: /usr/share/keyrings/vscp-archive-keyring.gpg
