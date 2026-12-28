@@ -6,6 +6,8 @@
 
 <img src="./docs/images/logo_100.png" width="100">
 
+**Documentation:** <https://grodansparadis.github.io/vscp-apt-repo/>
+
 An [aptly](https://www.aptly.info/) apt repository that serves every `.deb`
 attached to a GitHub release of a `grodansparadis` repository.
 
