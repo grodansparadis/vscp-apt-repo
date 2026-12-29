@@ -2,3 +2,8 @@
 #   <glob relative to incoming/>  <dist>[,<dist>...] | skip
 # Example:
 #   vscpworks/v13.2.0/*   skip
+
+# vscpl2drv-variable 2026.12.8: the cross-built Raspberry Pi packages have no
+# Depends (the library needs glibc 2.34 and libstdc++ from GCC 12): not bullseye
+vscpl2drv-variable/v2026.12.8/*_arm64.deb  bookworm,trixie,jammy,noble
+vscpl2drv-variable/v2026.12.8/*_armhf.deb  bookworm,trixie,jammy,noble
