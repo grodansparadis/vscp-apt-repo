@@ -5,6 +5,9 @@ set -euo pipefail
 # shellcheck source=scripts/common.sh
 source "$(dirname "$0")/common.sh"
 STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
+# Package names of each distribution, for the dependency check (a failed
+# download keeps the old list or skips the check: classify.py says so)
+python3 "$ROOT/scripts/fetch-indexes.py" || true
 python3 "$ROOT/scripts/classify.py"
 for list in "$ROOT"/lists/*.list; do
   d="$(basename "$list" .list)"; repo="vscp-$d"

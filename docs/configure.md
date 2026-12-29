@@ -15,8 +15,11 @@ The first that applies decides:
 2. **A release name in the file name**: `bookworm`, `trixie`, `ubuntu22` or
    `jammy` (jammy), `ubuntu24`, `noble`, `ubuntu_latest` or `latest`
    (noble).
-3. **Untagged files** go to every distribution whose C library meets the
-   package's `libc6 (>= ...)` dependency, and then:
+3. **Untagged files** go to every distribution whose C library and C++
+   library meet the package: its `libc6 (>= ...)` dependency, and the
+   `GLIBC_` and `GLIBCXX_` symbol versions its programs and libraries use
+   (read from the files; cross-built packages often have no or too low a
+   `libc6` dependency). Then:
    - a package that needs a `...t64` library goes only to trixie and noble,
    - a package that needs `libssl1.1` goes only to bullseye,
    - a package that needs `libssl3` does not go to bullseye,
@@ -24,6 +27,16 @@ The first that applies decides:
      library renamed in the 64-bit time transition (`libssl3`, `libcurl4`,
      ...) does not go to trixie or noble: there the new library does not
      provide the old name on 32-bit architectures.
+
+After rules 2 and 3 (not after an override), a package is also kept out
+of every distribution where one of its dependencies is neither a package
+(or a name provided by one) of that distribution and architecture nor a
+package of this repository. `lists/classification.tsv` names the missing
+dependency in a third column. The package names come from
+`cache/indexes/<dist>-<arch>.txt`, which `scripts/fetch-indexes.py` writes
+from the official indexes (Debian `main`, Ubuntu `main` and `universe`;
+`build-repo.sh` runs it and keeps files younger than 7 days,
+`MAX_AGE_DAYS=`). Without them this check is skipped, with a message.
 
 Within one distribution, each package version and architecture is taken
 once; a file with a release name in it wins over an untagged one.

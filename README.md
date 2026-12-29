@@ -33,12 +33,16 @@ arm64, armhf and i386.
 1. a match in `overrides.txt`;
 2. a distro tag in the file name (`bookworm`, `trixie`, `ubuntu22` = jammy,
    `ubuntu24`/`latest` = noble);
-3. untagged packages go to every distribution whose glibc meets the
-   package's `libc6` dependency, except that packages needing `...t64`
+3. untagged packages go to every distribution whose glibc and libstdc++
+   meet the package (its `libc6` dependency and the `GLIBC_`/`GLIBCXX_`
+   versions its binaries use), except that packages needing `...t64`
    libraries go only to trixie/noble, `libssl1.1` packages only to
    bullseye, and 32-bit packages that need the old name of a t64-renamed
    library (`libssl3`, `libcurl4`, ...) are kept out of trixie/noble.
 
+Packages are then kept out of distributions where a dependency does not
+exist (checked against the official package lists, which
+`scripts/fetch-indexes.py` caches in `cache/indexes/`).
 `lists/classification.tsv` shows the result for every file.
 
 ## Update after a release
