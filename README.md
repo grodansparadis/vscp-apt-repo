@@ -41,7 +41,7 @@ arm64, armhf and i386.
    library (`libssl3`, `libcurl4`, ...) are kept out of trixie/noble.
 
 Packages are then kept out of distributions where a dependency does not
-exist (checked against the official package lists, which
+exist in a version that meets it (checked against the official package lists, which
 `scripts/fetch-indexes.py` caches in `cache/indexes/`).
 `lists/classification.tsv` shows the result for every file.
 

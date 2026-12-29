@@ -31,9 +31,12 @@ The first that applies decides:
 After rules 2 and 3 (not after an override), a package is also kept out
 of every distribution where one of its dependencies is neither a package
 (or a name provided by one) of that distribution and architecture nor a
-package of this repository. `lists/classification.tsv` names the missing
+package of this repository, in a version that meets the dependency
+(compared as dpkg does; a `Provides` without a version meets only a
+dependency without one). So a package that needs `libqt6core6 (>= 6.4)`
+does not go to jammy, which has Qt 6.2. `lists/classification.tsv` names the missing
 dependency in a third column. The package names come from
-`cache/indexes/<dist>-<arch>.txt`, which `scripts/fetch-indexes.py` writes
+`cache/indexes/<dist>-<arch>.v2.txt` (`<name> <version>` lines), which `scripts/fetch-indexes.py` writes
 from the official indexes (Debian `main`, Ubuntu `main` and `universe`;
 `build-repo.sh` runs it and keeps files younger than 7 days,
 `MAX_AGE_DAYS=`). Without them this check is skipped, with a message.

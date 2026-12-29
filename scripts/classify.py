@@ -19,7 +19,7 @@ Rules, in order:
 After that (but not for overrides), a package is kept out of every
 distribution where one of its dependencies (Depends, Pre-Depends) is not
 a package or provided name of that distribution and architecture, nor of
-this repository. The names come from cache/indexes/, written by
+this repository, in a version that meets it (as dpkg compares versions). The names come from cache/indexes/, written by
 fetch-indexes.py; without them that check is skipped.
 Per distribution, a (package, version, arch) triple is taken once, a
 file with an explicit distro tag winning over an untagged one.
@@ -106,26 +106,122 @@ def needs(path):
     return glibc, glibcxx
 
 NAME = re.compile(r"[a-z0-9][a-z0-9.+-]*")
+# One dependency: name, optional :arch, optional (op version)
+REL = re.compile(r"^\s*([a-z0-9][a-z0-9.+-]*)(?::[a-z0-9-]+)?\s*"
+                 r"(?:\(\s*(<<|<=|=|>=|>>|<|>)\s*([^)\s]+)\s*\))?")
 _archive = {}
 
+def _order(c):
+    if c == "~":
+        return -1
+    if c.isdigit():
+        return 0
+    if c.isalpha():
+        return ord(c)
+    return ord(c) + 256
+
+def _cmp_part(a, b):
+    """Compare upstream versions or revisions as dpkg does."""
+    i = j = 0
+    while i < len(a) or j < len(b):
+        diff = 0
+        while (i < len(a) and not a[i].isdigit()) or (j < len(b) and not b[j].isdigit()):
+            ac = _order(a[i]) if i < len(a) and not a[i].isdigit() else 0
+            bc = _order(b[j]) if j < len(b) and not b[j].isdigit() else 0
+            if ac != bc:
+                return ac - bc
+            i += 1; j += 1
+        while i < len(a) and a[i] == "0":
+            i += 1
+        while j < len(b) and b[j] == "0":
+            j += 1
+        while i < len(a) and a[i].isdigit() and j < len(b) and b[j].isdigit():
+            if not diff:
+                diff = ord(a[i]) - ord(b[j])
+            i += 1; j += 1
+        if i < len(a) and a[i].isdigit():
+            return 1
+        if j < len(b) and b[j].isdigit():
+            return -1
+        if diff:
+            return diff
+    return 0
+
+def vcmp(a, b):
+    """Compare two Debian versions: <0, 0 or >0."""
+    def split(v):
+        e, _, rest = v.rpartition(":") if ":" in v else ("0", "", v)
+        u, _, r = rest.rpartition("-") if "-" in rest else (rest, "", "0")
+        return int(e or 0), u, r
+    ea, ua, ra = split(a)
+    eb, ub, rb = split(b)
+    if ea != eb:
+        return ea - eb
+    return _cmp_part(ua, ub) or _cmp_part(ra, rb)
+
+def satisfies(versions, op, want):
+    """True if one of the versions of a name meets (op want); an unversioned
+    Provides (None) meets only an unversioned dependency."""
+    if op is None:
+        return True
+    for v in versions:
+        if v is None:
+            continue
+        c = vcmp(v, want)
+        if {"<<": c < 0, "<": c <= 0, "<=": c <= 0, "=": c == 0,
+            ">=": c >= 0, ">": c >= 0, ">>": c > 0}[op]:
+            return True
+    return False
+
 def archive(dist, arch):
-    """Names in the distribution for arch (cache/indexes), None if unknown."""
+    """name -> versions in the distribution for arch (cache/indexes), None if
+    unknown. A file has lines "<name> <version>", "-" for an unversioned
+    Provides."""
     if (dist, arch) not in _archive:
-        p = os.path.join(INDEXES, f"{dist}-{arch}.txt")
-        _archive[(dist, arch)] = set(open(p).read().split()) if os.path.exists(p) else None
+        p = os.path.join(INDEXES, f"{dist}-{arch}.v2.txt")
+        have = None
+        if os.path.exists(p):
+            have = {}
+            for line in open(p):
+                n, _, v = line.strip().partition(" ")
+                if n:
+                    have.setdefault(n, set()).add(None if v in ("", "-") else v)
+        _archive[(dist, arch)] = have
     return _archive[(dist, arch)]
 
 def provided(f):
-    return {f["Package"]} | set(NAME.findall(re.sub(r"\([^)]*\)", "", f.get("Provides", ""))))
+    """name -> versions this package gives: itself and its Provides."""
+    out = {f["Package"]: {f["Version"]}}
+    for p in (x.strip() for x in f.get("Provides", "").split(",")):
+        m = REL.match(p) if p else None
+        if m:
+            out.setdefault(m.group(1), set()).add(m.group(3) if m.group(2) == "=" else None)
+    return out
 
-def unmet(f, have):
-    """The dependency groups of package f that no name in have satisfies."""
+def merge(into, more):
+    for n, vs in more.items():
+        into.setdefault(n, set()).update(vs)
+
+def unmet(f, *haves):
+    """The dependency groups of package f that nothing in haves satisfies."""
     dep = ",".join(x for x in (f.get("Pre-Depends", ""), f.get("Depends", "")) if x)
     out = []
     for group in (g.strip() for g in dep.split(",")):
-        alts = [NAME.match(a.strip()) for a in group.split("|")]
-        if group and not any(a and a.group(0) in have for a in alts):
-            out.append(alts[0].group(0) if alts[0] else group)
+        if not group:
+            continue
+        ok = False
+        for alt in group.split("|"):
+            m = REL.match(alt)
+            if not m:
+                continue
+            vs = set()
+            for h in haves:
+                vs |= h.get(m.group(1), set())
+            if vs and satisfies(vs, m.group(2), m.group(3)):
+                ok = True
+                break
+        if not ok:
+            out.append(re.sub(r"\s+", " ", group.split("|")[0].strip()))
     return out
 
 def drop_unmet(entries):
@@ -135,10 +231,10 @@ def drop_unmet(entries):
         ours = {}
         for e in entries:
             for d in e["dists"]:
-                ours.setdefault((d, e["arch"]), set()).update(provided(e["f"]))
+                merge(ours.setdefault((d, e["arch"]), {}), provided(e["f"]))
                 if e["arch"] == "all":
                     for a in ("amd64", "arm64", "armhf", "i386"):
-                        ours.setdefault((d, a), set()).update(provided(e["f"]))
+                        merge(ours.setdefault((d, a), {}), provided(e["f"]))
         changed = False
         for e in entries:
             if e["override"]:
@@ -151,7 +247,8 @@ def drop_unmet(entries):
                     unknown.add(f"{d}/{arch}")
                     keep.append(d)
                     continue
-                missing = unmet(e["f"], names | ours.get((d, e["arch"]), set()))
+                missing = unmet(e["f"], names, ours.get((d, e["arch"]), {}),
+                                ours.get((d, arch), {}))
                 if missing:
                     e["dropped"].append(f"{d} ({' '.join(missing)})")
                     changed = True
