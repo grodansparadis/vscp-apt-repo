@@ -4,3 +4,6 @@ lists/
 aptly.conf
 node_modules/
 cache/
+
+# Python bytecode from the scripts
+__pycache__/
